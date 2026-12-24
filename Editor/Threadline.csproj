@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>ViceLineStudio</AssemblyName>
+    <Product>ViceLine Studio</Product>
+    <Title>ViceLine Studio</Title>
+    <ViceLineBranding Condition="'$(ViceLineBranding)'==''">$(MSBuildThisFileDirectory)</ViceLineBranding>
+    <ApplicationIcon>$(ViceLineBranding)/ViceLineStudio.ico</ApplicationIcon>
+    <RootNamespace>Atelier</RootNamespace>
+    <Version>1.16.1</Version>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="$(ViceLineBranding)/ViceLineStudio.png" Link="ViceLineStudio.png"/>
+    <EmbeddedResource Include="Fabrics.tsv" LogicalName="Atelier.Fabrics.tsv"/>
+    <EmbeddedResource Include="Businesses.tsv" LogicalName="Atelier.Businesses.tsv"/>
+    <EmbeddedResource Include="Stores.tsv" LogicalName="Atelier.Stores.tsv"/>
+    <Page Include="StoreCard.xaml"/>
+    <EmbeddedResource Include="MapPlaces.tsv" LogicalName="Atelier.MapPlaces.tsv"/>
+    <Page Include="ModWindow.xaml;WorldLinks.xaml"/>
+    <EmbeddedResource Include="FoodAliases.tsv" LogicalName="Atelier.FoodAliases.tsv"/><Compile Include="*.cs" />
+    <Page Include="Studio.xaml;ArchiveBrowser.xaml;WorldBrowser.xaml"/>
+  </ItemGroup>
+</Project>
+

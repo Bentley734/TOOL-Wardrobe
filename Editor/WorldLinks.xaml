@@ -1,0 +1,105 @@
+<Window x:Class="Atelier.WorldLinks" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="ViceLine Studio   ·   Linked textures"
+ Width="1016" Height="720" MinWidth="760" MinHeight="550" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Background="{DynamicResource Shell}" Foreground="#FAFAFA" FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True"
+ TextOptions.TextFormattingMode="Display">
+ <Window.Resources>
+  <Style TargetType="TextBlock" x:Key="Hint">
+   <Setter Property="Foreground" Value="{DynamicResource Mute}"/><Setter Property="FontSize" Value="12"/>
+   <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+  </Style>
+ </Window.Resources>
+ <Border Background="{DynamicResource Shell}" Padding="22,18,22,18">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,16">
+   <Border DockPanel.Dock="Right" Margin="15,0,0,0" Width="108" Height="74" Background="{DynamicResource PanelFill}" CornerRadius="7" Padding="5">
+    <Image x:Name="SourceImage" RenderOptions.BitmapScalingMode="HighQuality"/>
+   </Border>
+   <StackPanel>
+    <TextBlock FontSize="22" FontWeight="Bold" Text="Linked textures"/>
+    <TextBlock x:Name="SourceLabel" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Lime}" Margin="0,4,0,3"/>
+    <TextBlock x:Name="SourceHint" TextWrapping="Wrap" Style="{StaticResource Hint}"/>
+   </StackPanel>
+  </DockPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="46*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="54*"/></Grid.ColumnDefinitions>
+   <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+     <Button x:Name="ClearPicks" Content="Clear" Padding="10,5" DockPanel.Dock="Right" Click="ClearChosen" IsEnabled="False"/>
+     <Button x:Name="PickMatches" Content="Select matches" Margin="0,0,6,0" Padding="10,5" DockPanel.Dock="Right" Click="SelectMatches" IsEnabled="False"
+             ToolTip="Select similar original artwork with compatible layouts. Existing edits and shared assets are skipped."/>
+     <TextBlock x:Name="Total" VerticalAlignment="Center" FontWeight="SemiBold" Text="Finding links…"/>
+    </DockPanel>
+    <Grid>
+     <ListBox x:Name="Results" Background="Transparent" BorderThickness="0" SelectionChanged="InspectRow"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+              VirtualizingStackPanel.VirtualizationMode="Recycling" AutomationProperties.Name="Linked textures">
+      <ListBox.ItemContainerStyle>
+       <Style TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,5,6"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+         <Border x:Name="Card" Background="{DynamicResource Field}" CornerRadius="8" BorderThickness="1" BorderBrush="Transparent" Padding="9">
+          <ContentPresenter/>
+         </Border>
+         <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Mute}"/></Trigger>
+          <Trigger Property="IsSelected" Value="True"><Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Lime}"/><Setter TargetName="Card" Property="Background" Value="{DynamicResource SelectedFill}"/></Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+       </Style>
+      </ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate><DataTemplate>
+       <DockPanel ToolTip="{Binding Explanation}">
+        <CheckBox IsChecked="{Binding Chosen,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanCopy}" VerticalAlignment="Center" Padding="2,5" Cursor="Hand"
+                  AutomationProperties.Name="{Binding Title}" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Status}"/>
+        <Border Width="68" Height="58" CornerRadius="4" Margin="4,0,10,0" Background="{DynamicResource Shell}" Padding="3">
+         <Image Source="{Binding Thumb}" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+         <TextBlock Text="{Binding Reason}" Foreground="{DynamicResource Lime}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,1"/>
+         <TextBlock Text="{Binding Meta}" Style="{StaticResource Hint}"/>
+        </StackPanel>
+       </DockPanel>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+     <TextBlock x:Name="Empty" Style="{StaticResource Hint}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="20" Text="Checking game records and the model index…"/>
+    </Grid>
+   </DockPanel>
+   <Border Grid.Column="2" Background="{DynamicResource PanelFill}" CornerRadius="10" Padding="15">
+    <Grid x:Name="Detail" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <StackPanel>
+      <TextBlock x:Name="TargetLabel" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="TargetCode" Style="{StaticResource Hint}" Margin="0,4,0,6"/>
+      <TextBlock x:Name="Evidence" Foreground="{DynamicResource Lime}" TextWrapping="Wrap"/>
+     </StackPanel>
+     <Grid Grid.Row="1" Margin="0,12">
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <Border CornerRadius="6" Background="{DynamicResource Shell}" Padding="6" Margin="0,0,0,4">
+       <DockPanel><TextBlock x:Name="BeforeLabel" DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="3,0,0,5"/>
+        <Image x:Name="Before" RenderOptions.BitmapScalingMode="HighQuality"/>
+       </DockPanel>
+      </Border>
+      <Border Grid.Row="1" CornerRadius="6" Background="{DynamicResource Shell}" Padding="6" Margin="0,4,0,0">
+       <DockPanel><TextBlock x:Name="AfterLabel" DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="3,0,0,5"/>
+        <Image x:Name="After" RenderOptions.BitmapScalingMode="HighQuality"/>
+       </DockPanel>
+      </Border>
+     </Grid>
+     <DockPanel Grid.Row="2">
+      <Button DockPanel.Dock="Right" Content="Open texture  ↗" Click="JumpTo" Padding="11,8" VerticalAlignment="Center" Margin="10,0,0,0" ToolTip="Leave this list and open the target in World textures"/>
+      <TextBlock x:Name="TargetHint" VerticalAlignment="Center" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+     </DockPanel>
+    </Grid>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="2" Margin="0,14,0,0">
+   <Button DockPanel.Dock="Right" x:Name="Queue" Content="Queue drafts" Click="QueueCopies" Margin="8,0,0,0" Background="{DynamicResource Lime}" Foreground="{DynamicResource AccentText}" MinWidth="125" IsEnabled="False"/>
+   <Button DockPanel.Dock="Right" IsCancel="True" Content="Cancel"/>
+   <TextBlock x:Name="Summary" VerticalAlignment="Center" Style="{StaticResource Hint}" Margin="0,0,12,0" TextWrapping="Wrap" Text="Existing drafts are protected. Nothing is installed until you apply it."/>
+  </DockPanel>
+ </Grid>
+ </Border>
+</Window>

@@ -1,0 +1,20 @@
+[package]
+name = "wardrobe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+victory-bcpack = {optional = true, path = "tools/ttpf-viewer/vendor/victory-bcpack"}
+flate2 = "1"
+memmap2 = "0.9"
+texture2ddecoder = "0.1.2"
+image = {version = "0.25", default-features = false, features = ["png", "webp"]}
+rayon = "1"
+
+[profile.dev]
+opt-level = 2
+debug = 0
+
+[features]
+local-bcpack = ["dep:victory-bcpack"]

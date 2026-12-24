@@ -1,0 +1,601 @@
+<Window x:Class="Atelier.Studio" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Atelier"
+ Title="ViceLine Studio   ·   Texture editor" Width="1352" Height="880" MinWidth="1130" MinHeight="665"
+ Background="{DynamicResource Shell}" Foreground="#F7F7F6" FontFamily="Segoe UI" FontSize="13"
+ UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" WindowStartupLocation="CenterScreen"
+ AllowDrop="True" Drop="DropFile" PreviewDragOver="DragFile" PreviewKeyDown="Shortcuts" Closing="CloseCheck">
+ <Window.Resources>
+  <ControlTemplate x:Key="GarmentTypePicker" TargetType="ComboBox">
+        <Grid>
+         <ToggleButton IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False" ClickMode="Press">
+          <ToggleButton.Template>
+           <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="TypeFrame" CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Field}" Padding="11,8">
+             <DockPanel>
+              <Path DockPanel.Dock="Right" StrokeThickness="1.5" Stroke="#C6C7CB" Data="M0,0 L4,4 L8,0" VerticalAlignment="Center"/>
+              <Path StrokeThickness="1.4" Stroke="{DynamicResource Lime}" Margin="0,0,10,0" VerticalAlignment="Center" StrokeLineJoin="Round"
+                    Data="M0,3 L5,0 C6,3 10,3 11,0 L16,3 L14,7 L12,6 L12,14 L4,14 L4,6 L2,7 Z"/>
+              <TextBlock Foreground="White" Text="{Binding SelectedItem,RelativeSource={RelativeSource AncestorType=ComboBox}}" TextTrimming="CharacterEllipsis"/>
+             </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TypeFrame" Property="BorderBrush" Value="{DynamicResource Lime}"/></Trigger>
+             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="TypeFrame" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+           </ControlTemplate>
+          </ToggleButton.Template>
+         </ToggleButton>
+         <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
+          <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="4" CornerRadius="7" Width="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+           <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+          </Border>
+         </Popup>
+        </Grid>
+       </ControlTemplate>
+  <Style x:Key="DropOption" TargetType="ComboBoxItem">
+   <Setter Property="Foreground" Value="#F1F2F3"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ComboBoxItem">
+     <Border x:Name="Option" Padding="9,6" CornerRadius="5" Background="Transparent"><ContentPresenter/></Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Option" Property="Background" Value="{DynamicResource Tint}"/></Trigger>
+      <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Option" Property="Background" Value="{DynamicResource ControlFill}"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Padding" Value="13,9"/><Setter Property="Foreground" Value="#EAEAEE"/><Setter Property="Background" Value="{DynamicResource ControlFill}"/>
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="B" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="7"
+     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.8"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.6"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.44"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="RadioButton">
+   <Setter Property="Padding" Value="10,7"/><Setter Property="Foreground" Value="{DynamicResource Mute}"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Background" Value="Transparent"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+    <Border x:Name="Pill" CornerRadius="6" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pill" Property="Background" Value="{DynamicResource ControlFill}"/><Setter Property="Foreground" Value="White"/></Trigger>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Pill" Property="Background" Value="{DynamicResource Lime}"/><Setter Property="Foreground" Value="{DynamicResource AccentText}"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Pill" Property="Opacity" Value=".45"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Label" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{DynamicResource Mute}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="11"/>
+  </Style>
+  <Style TargetType="ListBoxItem">
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="#F4F4F5"/><Setter Property="Margin" Value="0,0,0,3"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+    <Border Background="Transparent" x:Name="Row" CornerRadius="9" Padding="9,8" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Field}"/></Trigger>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource SelectedFill}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Lime}"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="TrackPart" TargetType="RepeatButton">
+   <Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="RepeatButton">
+     <Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}"/></Grid>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="Slider">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+    <Grid Height="20" Background="Transparent">
+     <Track x:Name="PART_Track" VerticalAlignment="Center" Height="18">
+      <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource TrackPart}" Command="Slider.DecreaseLarge" Background="{DynamicResource Lime}"/></Track.DecreaseRepeatButton>
+      <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource TrackPart}" Command="Slider.IncreaseLarge" Background="{DynamicResource Edge}"/></Track.IncreaseRepeatButton>
+      <Track.Thumb><Thumb Width="14" Height="14"><Thumb.Template><ControlTemplate TargetType="Thumb">
+       <Ellipse Fill="#F5F6F4" StrokeThickness="1" Stroke="#989B9E"/>
+      </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+     </Track>
+    </Grid>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+    <Setter Property="Width" Value="9"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+     <Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+      <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource Edge}" CornerRadius="3" Margin="2,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton><RepeatButton Opacity="0" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+      <Track.DecreaseRepeatButton><RepeatButton Opacity="0" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+     </Track></Grid>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Background="{DynamicResource Shell}">
+ <Grid x:Name="MainShell" SizeChanged="FitHeader">
+  <Grid.RowDefinitions><RowDefinition Height="72"/><RowDefinition/><RowDefinition Height="34"/></Grid.RowDefinitions>
+  <Border BorderBrush="{DynamicResource Edge}" BorderThickness="0,0,0,1" Padding="23,0">
+   <DockPanel LastChildFill="False" VerticalAlignment="Center">
+    <Image Width="38" Height="38" Source="/ViceLineStudio.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+    <TextBlock x:Name="Wordmark" Text="ViceLine Studio" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,2"/>
+    <Button x:Name="FindButton" Margin="14,0,0,0" Click="FindAssets" Padding="10,8" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Edge}" ToolTip="Find assets and favorites   Ctrl+K" AutomationProperties.Name="Find assets">
+     <StackPanel Orientation="Horizontal">
+      <Path Stroke="{DynamicResource Lime}" StrokeThickness="1.6" VerticalAlignment="Center" Data="M12,6.5 A5.5,5.5 0 1 1 1,6.5 A5.5,5.5 0 1 1 12,6.5 M10.5,10.5 L15,15"/>
+      <TextBlock x:Name="FindLabel" Text="Find" Margin="7,0,0,0"/>
+      <TextBlock x:Name="FindKeys" Text="Ctrl K" FontSize="11" Foreground="{DynamicResource Mute}" Margin="10,1,0,0"/>
+     </StackPanel>
+    </Button>
+    <Button x:Name="ThemeButton" Margin="7,0,0,0" Height="38" Width="39" Padding="6" Click="ShowThemes" AutomationProperties.Name="Choose theme" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Edge}">
+     <Grid Width="20" Height="20">
+      <Path Stroke="{DynamicResource Lime}" StrokeThickness="1.45" StrokeLineJoin="Round" Data="M10 1.5 A8.5 8.5 0 1 0 10 18.5 C12.8 18.5 13 16.2 11.9 14.9 C10.7 13.3 12.1 11.8 13.7 11.8 L15.4 11.8 C20.9 11.8 19.3 1.5 10 1.5 Z"/>
+      <Path Fill="{DynamicResource Lime}" Data="M4 10 A1.2 1.2 0 1 0 6.4 10 A1.2 1.2 0 1 0 4 10 M6 6.5 A1.2 1.2 0 1 0 8.4 6.5 A1.2 1.2 0 1 0 6 6.5 M10 5.5 A1.2 1.2 0 1 0 12.4 5.5 A1.2 1.2 0 1 0 10 5.5 M13.5 7.5 A1.2 1.2 0 1 0 15.9 7.5 A1.2 1.2 0 1 0 13.5 7.5"/>
+     </Grid>
+    </Button>
+    <StackPanel Orientation="Horizontal" x:Name="ToolsBar" VerticalAlignment="Center">
+     <StackPanel.Resources>
+      <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+       <Setter Property="Margin" Value="6,0,0,0"/><Setter Property="Padding" Value="9,6"/>
+       <Setter Property="Height" Value="38"/><Setter Property="Background" Value="{DynamicResource Field}"/>
+       <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/>
+      </Style>
+     </StackPanel.Resources>
+     <Button x:Name="ProjectButton" Click="WorkspaceClick" ToolTip="Projects and recovery   Ctrl+Shift+P" AutomationProperties.Name="Projects">
+      <StackPanel Orientation="Horizontal">
+       <Path Stroke="{DynamicResource Lime}" StrokeLineJoin="Round" StrokeThickness="1.5" VerticalAlignment="Center" Data="M1 15 V2 H7 L10 5 H18 V8 M1 15 L4 8 H19 L16 15 Z"/>
+       <TextBlock x:Name="ProjectLabel" Margin="6,0,0,0" Text="Projects"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="MapButton" Click="WorkspaceClick" ToolTip="Map of shops and businesses" AutomationProperties.Name="Interactive map">
+      <StackPanel Orientation="Horizontal">
+       <Path Stroke="{DynamicResource Lime}" StrokeLineJoin="Round" StrokeThickness="1.5" VerticalAlignment="Center" Data="M1 3 L7 1 13 3 19 1 V15 L13 17 7 15 1 17 Z M7 1 V15 M13 3 V17"/>
+       <TextBlock x:Name="MapLabel" Margin="6,0,0,0" Text="Map"/>
+      </StackPanel>
+     </Button>
+     <Button x:Name="ModsButton" Click="WorkspaceClick" ToolTip="Manage ViceLine Studio ZIP packs" AutomationProperties.Name="Mod manager">
+      <StackPanel Orientation="Horizontal">
+       <Path Stroke="{DynamicResource Lime}" StrokeLineJoin="Round" StrokeThickness="1.5" VerticalAlignment="Center" Data="M1 5 L10 1 19 5 10 9 Z M1 9 L10 13 19 9 M1 13 L10 17 19 13"/>
+       <TextBlock x:Name="ModsLabel" Margin="6,0,0,0" Text="Mods"/>
+      </StackPanel>
+     </Button>
+    </StackPanel>
+    <Border x:Name="Sections" Margin="13,0,0,0" Background="{DynamicResource Field}" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+     <StackPanel Orientation="Horizontal">
+      <RadioButton x:Name="WardrobeTab" Content="Wardrobe" Padding="8,7" GroupName="Section" IsChecked="True" Checked="SwitchSection"/>
+      <RadioButton x:Name="BusinessTab" Content="Businesses" Padding="8,7" GroupName="Section" Checked="SwitchSection"/>
+      <RadioButton x:Name="ArchiveTab" Content="Archives" Padding="8,7" GroupName="Section" Checked="SwitchSection"/>
+      <RadioButton x:Name="WorldTab" Content="World textures" Padding="8,7" GroupName="Section" Checked="SwitchSection"/>
+     </StackPanel>
+    </Border>
+    <StackPanel x:Name="PackActions" Orientation="Horizontal" DockPanel.Dock="Right" Visibility="Collapsed">
+     <TextBlock x:Name="PackCount" Foreground="{DynamicResource Mute}" VerticalAlignment="Center" Margin="0,0,14,0" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+     <Button x:Name="OpenPack" Click="OpenBusinessPack" Margin="0,0,10,0" Height="38" Content="Open pack…" ToolTip="Review a ViceLine Studio business ZIP and select models and textures to import"/>
+     <Button x:Name="ExportPack" Click="ExportBusinessPack" Background="{DynamicResource Lime}" Foreground="{DynamicResource AccentText}" MinWidth="130" Height="38" Content="Export pack…" ToolTip="Choose models and custom textures for this business and save a ZIP"/>
+    </StackPanel>
+    <StackPanel x:Name="WorldActions" Orientation="Horizontal" DockPanel.Dock="Right" Visibility="Collapsed">
+     <TextBlock x:Name="WorldSummary" Foreground="{DynamicResource Mute}" VerticalAlignment="Center" Margin="0,0,17,0"/>
+     <Button x:Name="WorldUndo" Click="UndoWorld" Margin="0,0,11,0" BorderBrush="{DynamicResource Edge}" Background="Transparent" Content="Undo install"/>
+     <Button x:Name="WorldApply" Click="ApplyWorld" Background="{DynamicResource Lime}" Foreground="{DynamicResource AccentText}" MinWidth="150" Height="39" Content="Apply texture" ToolTip="Review and install the selected texture   Ctrl+Enter"/>
+     <Button x:Name="ApplyAllDrafts" Visibility="Collapsed" Click="ApplyDrafts" Margin="9,0,0,0" Height="39" Padding="12,7" Content="Apply all" BorderBrush="{DynamicResource Lime}" Foreground="{DynamicResource Lime}" Background="{DynamicResource Tint}" ToolTip="Review all world texture drafts, including those outside this filter"/>
+    </StackPanel>
+    <Button DockPanel.Dock="Right" x:Name="Apply" Click="ApplyClick" Background="{DynamicResource Lime}" Foreground="{DynamicResource AccentText}" MinWidth="150" Height="39" ToolTip="Review and install queued prints   Ctrl+Enter" Content="Apply changes"/>
+    <Button DockPanel.Dock="Right" x:Name="Undo" Click="UndoClick" Margin="0,0,11,0" BorderBrush="{DynamicResource Edge}" Background="Transparent" ToolTip="Restore the packs from the last editor install">
+     <StackPanel Orientation="Horizontal"><Path Stroke="#DDDDE2" StrokeThickness="1.5" Margin="0,2,8,0" Data="M6,1 L1,6 L6,11 M1,6 H10 A4.5,4.5 0 0 1 10,15 H6"/><TextBlock Text="Undo install"/></StackPanel>
+    </Button>
+    <Button DockPanel.Dock="Right" x:Name="RedoEdit" Click="RedoEditClick" Padding="11,9" Margin="0,0,12,0" ToolTip="Redo edit   Ctrl+Y">
+     <StackPanel Orientation="Horizontal"><Path Stroke="#DDDDE2" StrokeThickness="1.5" Margin="0,2,7,0" Data="M8,1 L13,6 L8,11 M13,6 H4 A4.5,4.5 0 0 0 4,15 H8"/><TextBlock Text="Redo"/></StackPanel>
+    </Button>
+    <Button DockPanel.Dock="Right" x:Name="UndoEdit" Click="UndoEditClick" Padding="11,9" Margin="0,0,5,0" ToolTip="Undo edit   Ctrl+Z">
+     <StackPanel Orientation="Horizontal"><Path Stroke="#DDDDE2" StrokeThickness="1.5" Margin="0,2,7,0" Data="M6,1 L1,6 L6,11 M1,6 H10 A4.5,4.5 0 0 1 10,15 H6"/><TextBlock Text="Undo"/></StackPanel>
+    </Button>
+    <TextBlock DockPanel.Dock="Right" x:Name="Queued" VerticalAlignment="Center" Foreground="{DynamicResource Mute}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+   </DockPanel>
+  </Border>
+  <Grid x:Name="Workspace" Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="296"/><ColumnDefinition Width="*"/><ColumnDefinition Width="296"/></Grid.ColumnDefinitions>
+   <DockPanel Grid.Column="0" Background="{DynamicResource PanelFill}">
+    <StackPanel DockPanel.Dock="Top" Margin="19,19,19,10">
+     <DockPanel>
+      <TextBlock x:Name="Count" DockPanel.Dock="Right" Foreground="{DynamicResource Mute}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      <TextBlock FontWeight="SemiBold" FontSize="18" Text="Print library"/>
+     </DockPanel>
+     <Border CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Field}" Padding="11,8" Margin="0,12,0,8">
+      <DockPanel>
+       <Path Stroke="{DynamicResource Mute}" StrokeThickness="1.5" Margin="0,0,9,0" VerticalAlignment="Center" Data="M13,7 A6,6 0 1 1 1,7 A6,6 0 1 1 13,7 M11,11 L16,16"/>
+       <Button DockPanel.Dock="Right" Content="×" x:Name="Clear" Background="Transparent" Padding="2,0" Click="ClearClick" ToolTip="Clear search"/>
+       <Grid>
+        <TextBlock Foreground="{DynamicResource Mute}" x:Name="Hint" Text="Search print, garment or ID" IsHitTestVisible="False" VerticalAlignment="Center"/>
+        <TextBox x:Name="Search" TextChanged="Filter" BorderThickness="0" VerticalContentAlignment="Center" Foreground="White" CaretBrush="White" Background="Transparent" ToolTip="Search by print, garment, store, area or ID. Try Bargain World or 2-88   Ctrl+F"/>
+       </Grid>
+      </DockPanel>
+     </Border>
+     <ComboBox x:Name="GarmentType" Template="{StaticResource GarmentTypePicker}" SelectionChanged="TypeChanged" Margin="0,0,0,10" Cursor="Hand"
+        AutomationProperties.Name="Garment type" ToolTip="Filter matching garments and prints" MaxDropDownHeight="346"
+        ItemContainerStyle="{StaticResource DropOption}">
+
+     </ComboBox>
+     <UniformGrid Rows="1" Columns="6">
+      <RadioButton GroupName="Filter" Padding="3,6" Content="3D" x:Name="Models" IsChecked="True" Checked="Filter" ToolTip="Only prints with a matched model"/>
+      <RadioButton GroupName="Filter" Padding="3,6" Content="All" x:Name="All" Checked="Filter" ToolTip="All prints and raw textures in this selection"/>
+      <RadioButton GroupName="Filter" Padding="2,6" Content="Raw" x:Name="RawPages" Checked="Filter" ToolTip="Full decoration textures, including normal maps. Search by ID, BC format or size."/>
+      <RadioButton GroupName="Filter" Padding="3,6" Content="Art" x:Name="Art" Checked="Filter"/>
+      <RadioButton GroupName="Filter" Padding="3,6" Content="Logos" x:Name="Logos" Checked="Filter"/>
+      <RadioButton GroupName="Filter" Padding="3,6" Content="Queue" x:Name="Queue" Checked="Filter"/>
+     </UniformGrid>
+     <DockPanel Margin="1,13,1,0">
+      <TextBlock DockPanel.Dock="Right" Style="{StaticResource Label}" Text="PREVIEW"/>
+      <TextBlock Style="{StaticResource Label}" Text="ORIGINAL PRINT"/>
+     </DockPanel>
+    </StackPanel>
+    <Grid Margin="10,0,4,3">
+     <TextBlock x:Name="Empty" Foreground="{DynamicResource Mute}" TextAlignment="Center" Margin="5,40,5,0" TextWrapping="Wrap"/>
+     <ListBox x:Name="Library" SelectionChanged="Selected" Background="Transparent" BorderThickness="0" 
+      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+      ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible">
+      <ListBox.ItemTemplate><DataTemplate>
+       <Grid Height="51">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
+        <Border Background="#44464A" CornerRadius="5" Padding="4"><Image Source="{Binding Original}" Stretch="Uniform"/></Border>
+        <StackPanel VerticalAlignment="Center" Grid.Column="1" Margin="9,0,5,0">
+         <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+         <TextBlock Text="{Binding Info}" FontSize="11" Foreground="{DynamicResource Mute}" Margin="0,4,0,0"/>
+        </StackPanel>
+        <Border Grid.Column="2" Background="{Binding Matte}" CornerRadius="5" Padding="4" BorderThickness="1" BorderBrush="{Binding Line}"><Image Source="{Binding Thumbnail}" Stretch="Uniform"/></Border>
+       </Grid>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </Grid>
+   </DockPanel>
+   <Grid Grid.Column="1" ClipToBounds="True" x:Name="Stage" AllowDrop="True">
+    <Grid.Background><RadialGradientBrush RadiusX=".75" RadiusY=".78" Center=".5,.44" GradientOrigin=".5,.44"><GradientStop Offset="0" Color="#FCFCFA"/><GradientStop Offset="1" Color="#D4D6D5"/></RadialGradientBrush></Grid.Background>
+    <Grid.RowDefinitions><RowDefinition Height="68"/><RowDefinition/><RowDefinition Height="101"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource Field}" CornerRadius="9" Padding="4">
+     <UniformGrid Rows="1">
+      <RadioButton x:Name="Before" Content="Original" Checked="ChangeView" Padding="15,7" ToolTip="See the original graphic"/>
+      <RadioButton x:Name="After" Content="Preview" Checked="ChangeView" Padding="15,7" IsChecked="True" ToolTip="See your queued or installed graphic"/>
+     </UniformGrid>
+    </Border>
+    <Button x:Name="Locate" Click="FindInk" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="16,0,0,0" Content="Find print" Padding="10,7" Background="#D3D6D6" Foreground="#35393B" FontSize="12" ToolTip="Center on the side with the most visible print"/>
+    <CheckBox x:Name="Guides" Margin="0,0,17,0" Content="UV area" ToolTip="Green shows the original area. Cyan shows additional fabric mapped to the extended texture." Foreground="#323536" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="ChangeView" Unchecked="ChangeView"/>
+    <Grid Grid.Row="1" Margin="6,0" ClipToBounds="True" Background="Transparent" x:Name="Orbit" MouseLeftButtonDown="StartOrbit" MouseLeftButtonUp="EndOrbit" MouseMove="MoveOrbit" MouseWheel="ZoomView" LostMouseCapture="LostOrbit">
+     <Image x:Name="Surface" Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <local:FlatView x:Name="Flat" Visibility="Collapsed" Margin="24"/>
+     <TextBlock x:Name="Waiting" Foreground="#5C6162" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+    </Grid>
+    <StackPanel Grid.Row="2" VerticalAlignment="Center">
+     <TextBlock x:Name="StageTitle" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="14,0,14,3" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Field}"/>
+     <TextBlock x:Name="OrbitHelp" TextTrimming="CharacterEllipsis" FontSize="12" TextAlignment="Center" Margin="10,0,10,10" Foreground="#55595C"/>
+     <Viewbox Margin="13,0" StretchDirection="DownOnly" HorizontalAlignment="Center">
+      <Border Background="{DynamicResource Field}" CornerRadius="10" Padding="5">
+       <StackPanel x:Name="Views" Orientation="Horizontal"/>
+      </Border>
+     </Viewbox>
+    </StackPanel>
+    <Border Grid.Row="3" CornerRadius="10" Margin="14,0,14,11" MaxWidth="586" Background="{DynamicResource Field}" Padding="5">
+     <Grid Height="42">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="ChooseArt" Click="ChooseArtClick" Padding="11,0" ToolTip="Choose an artwork folder   Ctrl+Shift+O" AutomationProperties.Name="Choose artwork folder">
+       <Path Stroke="{DynamicResource Lime}" StrokeLineJoin="Round" StrokeThickness="1.6" Data="M1,4 Q1,2 3,2 H8 L11,5 H20 V8 H5 L1,18 Z M1,18 H19 L23,8 H20"/>
+      </Button>
+      <Button Grid.Column="1" x:Name="PrevArt" Click="StepArt" Margin="4,0" Padding="10,0" Content="‹" FontSize="22" ToolTip="Previous image   [" AutomationProperties.Name="Previous artwork"/>
+      <Button Grid.Column="2" x:Name="ArtFile" Click="OpenArt" Padding="0" Background="Transparent" HorizontalContentAlignment="Stretch" ToolTip="Preview the current folder image">
+       <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate></Button.Template>
+       <DockPanel Margin="4,0">
+        <Border Width="40" Height="36" Margin="0,0,8,0" CornerRadius="4" x:Name="ArtThumbBox" Background="#555961" Padding="3">
+         <Image x:Name="ArtThumb" Stretch="Uniform"/>
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock x:Name="ArtName" FontSize="13" Foreground="White" TextTrimming="CharacterEllipsis"/>
+         <TextBlock x:Name="ArtCount" FontWeight="Normal" FontSize="11" Foreground="#C5C7D0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </DockPanel>
+      </Button>
+      <Button Grid.Column="3" x:Name="NextArt" Click="StepArt" Margin="4,0" Padding="10,0" Content="›" FontSize="22" ToolTip="Next image   ]" AutomationProperties.Name="Next artwork"/>
+      <Button Grid.Column="4" x:Name="UseArt" Click="UseArtClick" Content="Use image" ToolTip="Queue this image on the selected print" Padding="11,0" Background="{DynamicResource Lime}" Foreground="{DynamicResource AccentText}"/>
+      <Button Grid.Column="5" x:Name="CancelArt" Click="CancelArtClick" Content="×" AutomationProperties.Name="Cancel artwork preview" FontSize="18" Margin="4,0,0,0" ToolTip="Cancel preview   Esc" Padding="8,0"/>
+     </Grid>
+    </Border>
+   </Grid>
+   <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{DynamicResource PanelFill}">
+    <StackPanel Margin="19,13,19,9" x:Name="Controls">
+     <TextBlock x:Name="Record" Foreground="{DynamicResource Lime}" FontFamily="Consolas" FontSize="14" FontWeight="Bold"/>
+     <TextBlock x:Name="Design" TextWrapping="Wrap" FontSize="18" FontWeight="SemiBold" Margin="0,6,0,3"/>
+     <TextBlock x:Name="SizeLabel" Foreground="{DynamicResource Mute}" FontSize="12"/>
+     <Grid Margin="0,9,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.23*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Button x:Name="SaveOriginal" Click="SaveOriginalClick" Padding="5,6" Margin="0,0,3,0" FontSize="12"
+              Background="{DynamicResource Tint}" Foreground="{DynamicResource Lime}" AutomationProperties.Name="Save original"
+              AutomationProperties.AcceleratorKey="Ctrl+Shift+S" ToolTip="Save the full original print as a transparent PNG, even while previewing a replacement.   Ctrl+Shift+S">
+       <StackPanel Orientation="Horizontal">
+        <Path Data="M7,0 L7,9 M3,5 L7,9 L11,5 M1,9 L1,13 L13,13 L13,9" Stroke="{DynamicResource Lime}" StrokeThickness="1.4" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,7,0"/>
+        <TextBlock Text="Save original"/>
+       </StackPanel>
+      </Button>
+      <Button Grid.Column="1" Padding="5,6" Margin="3,0,0,0" FontSize="12" Content="Export PNG" Click="Export" ToolTip="Save the artwork currently in view"/>
+     </Grid>
+     <Border Background="{DynamicResource Edge}" Height="1" Margin="0,10,0,9"/>
+     <DockPanel Margin="0,0,0,8">
+      <TextBlock x:Name="FitCount" DockPanel.Dock="Right" Foreground="{DynamicResource Lime}" FontSize="12"/>
+      <TextBlock Style="{StaticResource Label}" Text="GARMENT"/>
+     </DockPanel>
+     <Grid x:Name="GarmentPicker">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
+      <Button x:Name="PrevFit" Click="CycleFit" Content="‹" Padding="0" FontSize="18" ToolTip="Previous garment"/>
+      <ComboBox x:Name="Fits" ItemContainerStyle="{StaticResource DropOption}" Grid.Column="1" Margin="4,0" FontSize="12" Foreground="#F1F2F3"
+          SelectionChanged="GarmentChanged" MaxDropDownHeight="322" TextSearch.TextPath="Title" Cursor="Hand">
+       <ComboBox.Template>
+        <ControlTemplate TargetType="ComboBox">
+         <Grid>
+          <ToggleButton IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False" ClickMode="Press">
+           <ToggleButton.Template>
+            <ControlTemplate TargetType="ToggleButton">
+             <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Field}" Padding="8,7">
+              <DockPanel DataContext="{Binding SelectedItem,RelativeSource={RelativeSource AncestorType=ComboBox}}">
+               <Path DockPanel.Dock="Right" StrokeThickness="1.4" Stroke="#C6C7CB" Data="M0,0 L4,4 L8,0" VerticalAlignment="Center" Margin="5,0,0,0"/>
+               <Ellipse Width="11" Height="11" Fill="{Binding Swatch}" Stroke="#6AFFFFFF" Margin="0,0,6,0"/>
+               <TextBlock FontSize="12" Foreground="#EDEEF1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+             </Border>
+            </ControlTemplate>
+           </ToggleButton.Template>
+          </ToggleButton>
+          <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
+           <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="3" CornerRadius="7" MinWidth="262" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+             <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+           </Border>
+          </Popup>
+         </Grid>
+        </ControlTemplate>
+       </ComboBox.Template>
+       <ComboBox.ItemTemplate><DataTemplate>
+        <DockPanel>
+         <Ellipse Width="15" Height="15" Fill="{Binding Swatch}" Stroke="#6AFFFFFF" Margin="0,0,10,0"/>
+         <StackPanel>
+          <TextBlock Text="{Binding Title}" Foreground="#F1F2F3" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding SubTitle}" Foreground="{DynamicResource Mute}" FontSize="11" Margin="0,2,0,0"/>
+         </StackPanel>
+        </DockPanel>
+       </DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Grid.Column="2" x:Name="NextFit" Click="CycleFit" Content="›" Padding="0" FontSize="18" ToolTip="Next garment"/>
+     </Grid>
+     <DockPanel Margin="0,7,0,1">
+      <Button x:Name="GarmentShade" DockPanel.Dock="Right" Click="EditGarment" Content="Color…" Visibility="Collapsed" Padding="7,5" FontSize="11" Margin="6,0,0,0" ToolTip="Find this item’s material presets in Archives"/>
+      <Button x:Name="Fabric" DockPanel.Dock="Right" Click="GetFabric" Content="Load fabric" Padding="7,5" FontSize="11" Margin="6,0,0,0" ToolTip="Read the shop material and stock graphic from the local game files. The first load takes a few seconds."/>
+      <TextBlock x:Name="Material" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Mute}"/>
+     </DockPanel>
+     <local:StoreCard x:Name="Buy"/>
+     <StackPanel x:Name="LayerPanel" Margin="0,9,0,0" Visibility="Collapsed">
+      <DockPanel LastChildFill="True" Margin="0,0,0,4">
+       <Button DockPanel.Dock="Right" Content="Hide all" Padding="6,3" Margin="4,0,0,0" FontSize="11" Click="HideLayers" ToolTip="Hide every print in the model preview"/>
+       <Button DockPanel.Dock="Right" Content="Show all" Padding="6,3" FontSize="11" Click="ShowLayers" ToolTip="Show every print in the model preview"/>
+       <TextBlock Style="{StaticResource Label}" VerticalAlignment="Center" Text="PRINT LAYERS"/>
+      </DockPanel>
+      <StackPanel x:Name="LayerList"/>
+      <TextBlock Text="Eye controls affect the preview only." Margin="0,4,0,0" FontSize="11" Foreground="{DynamicResource Mute}"/>
+     </StackPanel>
+     <Border Background="{DynamicResource Edge}" Height="1" Margin="0,10,0,9"/>
+     <TextBlock Style="{StaticResource Label}" x:Name="ReplaceLabel" Text="REPLACE PRINT"/>
+     <Button Click="Browse" x:Name="BrowseButton" Margin="0,8,0,0" Padding="6,8" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Field}" ToolTip="Drop a local image or browse   Ctrl+O">
+      <StackPanel Orientation="Horizontal">
+       <Path Margin="0,0,12,0" VerticalAlignment="Center" Stroke="{DynamicResource Lime}" StrokeThickness="1.7" StrokeLineJoin="Round" Data="M12,16 V2 M6,8 L12,2 L18,8 M2,13 V20 H22 V13"/>
+       <StackPanel>
+        <TextBlock Text="Drop an image or browse" Margin="0,0,0,1" FontSize="13"/>
+        <TextBlock Text="SVG, PNG, JPG, WebP, BMP or TIFF" Foreground="{DynamicResource Mute}" FontWeight="Normal" FontSize="11"/>
+       </StackPanel>
+      </StackPanel>
+     </Button>
+     <TextBlock x:Name="FileLabel" TextTrimming="CharacterEllipsis" Margin="0,7,0,0" FontSize="12" Foreground="{DynamicResource Mute}"/>
+     <UniformGrid Rows="1" Margin="-3,7,-3,0">
+      <Button Content="Original" Margin="3,0" Click="StockClick" Padding="4,6" ToolTip="Queue the original game print"/>
+      <Button x:Name="PackChoice" Content="TOOL pack" Margin="3,0" Click="ToolClick" Padding="2,6" ToolTip="Queue this slot’s included TOOL design"/>
+      <Button Content="Blank" x:Name="Blank" Margin="3,0" Click="BlankClick" Padding="2,6" ToolTip="Queue a transparent print for the game. This affects all garments using this print ID when you apply changes."/>
+     </UniformGrid>
+     <TextBlock x:Name="PageHint" Visibility="Collapsed" FontSize="12" Margin="0,12,0,6" TextWrapping="Wrap" Foreground="#F5CC91"/>
+     <StackPanel x:Name="Adjustments">
+     <TextBlock Style="{StaticResource Label}" Text="INK" Margin="0,9,0,4"/>
+     <Border Background="{DynamicResource Field}" Padding="3" CornerRadius="8"><UniformGrid Rows="1">
+      <RadioButton x:Name="ColorInk" IsChecked="True" Content="Source" Checked="Adjust" GroupName="Ink"/>
+      <RadioButton x:Name="WhiteInk" Content="White" Checked="Adjust" GroupName="Ink" ToolTip="Make all opaque image pixels white. Use a transparent logo."/>
+      <RadioButton x:Name="BlackInk" Content="Black" Checked="Adjust" GroupName="Ink" ToolTip="Make all opaque image pixels black. Use a transparent logo."/>
+     </UniformGrid></Border>
+     <CheckBox x:Name="Extend" Content="Extend UV area" Margin="0,10,0,0" Foreground="#ECEEF0" Cursor="Hand"
+        Checked="Adjust" Unchecked="Adjust" ToolTipService.ShowOnDisabled="True"/>
+     <DockPanel Margin="0,9,0,3">
+      <TextBlock DockPanel.Dock="Right" x:Name="ScaleText" Foreground="{DynamicResource Lime}"/>
+      <TextBlock Style="{StaticResource Label}" Text="PRINT SIZE" VerticalAlignment="Center"/>
+     </DockPanel>
+     <Slider x:Name="Scale" ValueChanged="Adjust" Minimum="10" Maximum="300" Value="100" IsSnapToTickEnabled="True" TickFrequency="1" IsMoveToPointEnabled="True" ToolTip="100% fits the image. Higher values zoom in and crop the edges."/>
+     <TextBlock x:Name="CropHint" FontSize="11" TextWrapping="Wrap" Foreground="#FFD699" Visibility="Collapsed"/>
+     <Grid Margin="0,8,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel>
+       <TextBlock Style="{StaticResource Label}" Text="HORIZONTAL"/>
+       <Slider x:Name="PanX" Minimum="-100" Maximum="100" Value="0" ValueChanged="Adjust" Margin="0,3,0,0" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" TickFrequency="2"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+       <TextBlock Style="{StaticResource Label}" Text="VERTICAL"/>
+       <Slider x:Name="PanY" Minimum="-100" Maximum="100" Value="0" ValueChanged="Adjust" Margin="0,3,0,0" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" TickFrequency="2"/>
+      </StackPanel>
+     </Grid>
+     </StackPanel>
+     <UniformGrid Rows="1" Margin="-3,7,-3,0">
+      <Button x:Name="Recenter" Margin="3,0" Content="Center &amp; fit" Click="FitClick" FontSize="12" Padding="4,7"/>
+      <Button Margin="3,0" x:Name="Discard" Content="Discard edit" Click="DiscardClick" Padding="4,7" FontSize="12"/>
+     </UniformGrid>
+     <Button Content="Reset wardrobe edits" x:Name="ResetAll" Click="ResetClick" BorderBrush="{DynamicResource Edge}" FontSize="12" Background="Transparent" Margin="0,4,0,0"/>
+    </StackPanel>
+   </ScrollViewer>
+  </Grid>
+  <Border x:Name="WardrobeStatus" Grid.Row="2" BorderBrush="#36383D" BorderThickness="0,1,0,0" Padding="17,0">
+   <DockPanel VerticalAlignment="Center">
+    <Ellipse Fill="{DynamicResource Lime}" Width="7" Height="7" Margin="0,0,9,0"/>
+    <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Mute}" FontSize="12" Text="Shared prints affect every garment using them"/>
+    <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="#DCDDE1"/>
+   </DockPanel>
+  </Border>
+  <Grid x:Name="Businesses" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="296"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Border Background="{DynamicResource PanelFill}" BorderBrush="{DynamicResource ControlFill}" BorderThickness="0,0,1,0">
+    <DockPanel Margin="15,18,12,10">
+     <StackPanel DockPanel.Dock="Top" Margin="4,0,6,10">
+      <DockPanel>
+       <TextBlock x:Name="CompanyCount" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource Mute}"/>
+       <TextBlock Text="Businesses" FontSize="18" FontWeight="SemiBold"/>
+      </DockPanel>
+      <Border CornerRadius="7" Padding="11,8" Margin="0,12,0,10" Background="{DynamicResource Field}" BorderThickness="1" BorderBrush="{DynamicResource Edge}">
+       <DockPanel>
+        <Path Stroke="{DynamicResource Mute}" StrokeThickness="1.5" Margin="0,0,9,0" VerticalAlignment="Center" Data="M13,7 A6,6 0 1 1 1,7 A6,6 0 1 1 13,7 M11,11 L16,16"/>
+        <Button x:Name="BrandClear" Content="×" Padding="2,0" DockPanel.Dock="Right" Visibility="Collapsed" Background="Transparent" Click="ClearBrands" ToolTip="Clear search"/>
+        <Grid>
+         <TextBlock x:Name="BrandHint" Foreground="{DynamicResource Mute}" Text="Find a business, item or ID" IsHitTestVisible="False"/>
+         <TextBox x:Name="BrandQuery" TextChanged="BrandFilter" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" ToolTip="Try Taco Bomb employee cap, Taco Bell menus, #9423 or 0-1461   Ctrl+F"/>
+        </Grid>
+       </DockPanel>
+      </Border>
+      <UniformGrid Columns="3" Background="{DynamicResource Field}">
+       <RadioButton x:Name="AnyBrand" Content="All" GroupName="Companies" IsChecked="True" Checked="BrandFilter"/>
+       <RadioButton x:Name="StaffOnly" Content="Uniforms" GroupName="Companies" Checked="BrandFilter"/>
+       <RadioButton x:Name="SitesOnly" Content="World" GroupName="Companies" Checked="BrandFilter"/>
+      </UniformGrid>
+     </StackPanel>
+     <ListBox x:Name="BrandList" Background="Transparent" BorderThickness="0" SelectionChanged="BrandSelected"
+      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+      <ListBox.ItemTemplate><DataTemplate>
+       <StackPanel Margin="2,0">
+        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Mute}" TextTrimming="CharacterEllipsis" FontSize="11" Margin="0,3,0,0"/>
+       </StackPanel>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
+   </Border>
+   <ScrollViewer x:Name="BrandScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel x:Name="BrandDetail" Margin="28,22,15,28"/>
+   </ScrollViewer>
+  </Grid>
+  <Border x:Name="PackProgress" Grid.Row="1" Grid.RowSpan="2" Background="#AB111217" Visibility="Collapsed" Panel.ZIndex="5">
+   <Border Background="{DynamicResource Field}" CornerRadius="12" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="24,21" Width="468" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel>
+     <TextBlock FontSize="12" Foreground="{DynamicResource Lime}" FontWeight="SemiBold" Text="BUSINESS PACK"/>
+     <TextBlock x:Name="PackMessage" FontSize="16" Margin="0,8,0,14" TextWrapping="Wrap"/>
+     <ProgressBar IsIndeterminate="True" Foreground="{DynamicResource Lime}" BorderThickness="0" Background="#444750" Height="4"/>
+    </StackPanel>
+   </Border>
+  </Border>
+  <local:ArchiveBrowser Grid.Row="1" Grid.RowSpan="2" x:Name="Archives" Visibility="Collapsed"/>
+  <local:WorldBrowser Grid.Row="1" Grid.RowSpan="2" x:Name="World" Visibility="Collapsed"/>
+ </Grid>
+ <Grid x:Name="ThemeLayer" Visibility="Collapsed" Background="Transparent" MouseLeftButtonDown="ThemeBackdrop" KeyboardNavigation.TabNavigation="Cycle">
+  <Border x:Name="ThemeCard" Width="268" Padding="12" Background="{DynamicResource PanelFill}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="13" HorizontalAlignment="Left" VerticalAlignment="Top">
+   <Border.Effect><DropShadowEffect Color="Black" ShadowDepth="5" BlurRadius="22" Opacity=".48"/></Border.Effect>
+   <StackPanel>
+    <DockPanel Margin="6,3,6,10">
+     <TextBlock DockPanel.Dock="Right" Text="Esc to cancel" VerticalAlignment="Center" Foreground="{DynamicResource Mute}" FontSize="11"/>
+     <TextBlock Text="Theme" FontSize="17" FontWeight="SemiBold"/>
+    </DockPanel>
+    <ListBox x:Name="ThemeOptions" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="PreviewTheme" PreviewMouseMove="ThemeHover" PreviewMouseLeftButtonDown="ChooseTheme" AutomationProperties.Name="Theme choices">
+     <ListBox.ItemTemplate><DataTemplate>
+      <DockPanel>
+       <Border Background="{Binding Shell}" BorderBrush="{Binding Edge}" BorderThickness="1" Padding="4" CornerRadius="6" Width="54" Height="32" Margin="0,0,12,0">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Border Background="{Binding Control}" CornerRadius="2"/>
+         <StackPanel Grid.Column="1" Margin="4,1,0,0">
+          <Border Background="{Binding Accent}" Height="7" CornerRadius="2"/>
+          <Border Background="{Binding Edge}" Height="3" CornerRadius="1" Margin="0,4,5,0"/>
+          <Border Background="{Binding Edge}" Height="3" CornerRadius="1" Margin="0,3,10,0"/>
+         </StackPanel>
+        </Grid>
+       </Border>
+       <Ellipse DockPanel.Dock="Right" Width="12" Height="12" VerticalAlignment="Center" Fill="{Binding Accent}" Margin="0,0,4,0"/>
+       <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      </DockPanel>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock Text="Hover to preview   ·   Click to keep" Margin="6,8,0,2" FontSize="12" Foreground="{DynamicResource Mute}"/>
+   </StackPanel>
+  </Border>
+ </Grid>
+ <Grid x:Name="FinderLayer" Visibility="Collapsed" Background="#AC08090B" MouseLeftButtonDown="FinderBackdrop" KeyboardNavigation.TabNavigation="Cycle">
+  <Border Margin="24" MaxHeight="654" Width="744" Background="{DynamicResource PanelFill}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="16" Padding="22,17,22,14">
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,14">
+     <Button DockPanel.Dock="Right" Click="CloseFinder" Content="Esc" FontSize="12" Padding="10,5" ToolTip="Close finder"/>
+     <TextBlock FontWeight="SemiBold" FontSize="20" Text="Find assets" VerticalAlignment="Center"/>
+    </DockPanel>
+    <Border Grid.Row="1" Background="{DynamicResource Shell}" BorderBrush="{DynamicResource Lime}" BorderThickness="1" CornerRadius="8" Padding="14,11">
+     <DockPanel>
+      <Path Stroke="{DynamicResource Lime}" StrokeThickness="1.7" Margin="0,0,12,0" VerticalAlignment="Center" Data="M13,7 A6,6 0 1 1 1,7 A6,6 0 1 1 13,7 M11,11 L16,16"/>
+      <Button x:Name="FindClear" DockPanel.Dock="Right" Click="ClearFinder" Visibility="Collapsed" Content="×" Background="Transparent" Padding="3,0" ToolTip="Clear search"/>
+      <Grid>
+       <TextBlock x:Name="FindHint" FontSize="15" VerticalAlignment="Center" Foreground="{DynamicResource Mute}" Text="Try a business, employee cap, license plate, model or #ID" IsHitTestVisible="False"/>
+       <TextBox x:Name="FindQuery" FontSize="15" Foreground="White" CaretBrush="White" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" TextChanged="SearchFinder" AutomationProperties.Name="Find across libraries"/>
+      </Grid>
+     </DockPanel>
+    </Border>
+    <StackPanel Grid.Row="2" Margin="0,13,0,7">
+     <StackPanel Orientation="Horizontal">
+      <RadioButton x:Name="FindAny" GroupName="FindScope" IsChecked="True" Content="All" Checked="SearchFinder"/>
+      <RadioButton x:Name="FindCompanies" GroupName="FindScope" Content="Businesses" Checked="SearchFinder"/>
+      <RadioButton x:Name="FindWardrobe" GroupName="FindScope" Content="Wardrobe" Checked="SearchFinder"/>
+      <RadioButton x:Name="FindWorld" GroupName="FindScope" Content="World" Checked="SearchFinder"/>
+      <RadioButton x:Name="FindRpf" GroupName="FindScope" Content="Archives" Checked="SearchFinder"/>
+      <Border Background="{DynamicResource Edge}" Width="1" Height="17" Margin="6,0"/>
+      <RadioButton x:Name="FindSaved" GroupName="FindScope" Content="★  Favorites" Checked="SearchFinder"/>
+      <RadioButton x:Name="FindRecent" GroupName="FindScope" Content="Recent" Checked="SearchFinder" ToolTip="Recently opened through Find"/>
+     </StackPanel>
+     <DockPanel Margin="3,8,0,2">
+      <StackPanel x:Name="FindPager" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
+       <Button x:Name="FindBack" Content="‹" Click="FindTurn" Padding="10,2" ToolTip="Previous results"/>
+       <TextBlock x:Name="FindRange" VerticalAlignment="Center" Margin="8,0" FontSize="12"/>
+       <Button x:Name="FindNext" Content="›" Click="FindTurn" Padding="10,2" ToolTip="Next results"/>
+      </StackPanel>
+      <TextBlock x:Name="FindStats" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Mute}" TextWrapping="Wrap"/>
+     </DockPanel>
+    </StackPanel>
+    <ListBox Grid.Row="3" x:Name="FindResults" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" MouseDoubleClick="FinderDoubleClick" SelectionChanged="FinderSelection" AutomationProperties.Name="Matching assets">
+     <ListBox.ItemContainerStyle>
+      <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+       <Setter Property="Margin" Value="0,0,0,1"/>
+      </Style>
+     </ListBox.ItemContainerStyle>
+     <ListBox.ItemTemplate>
+      <DataTemplate>
+       <Grid ToolTip="{Binding Note}">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="103"/><ColumnDefinition/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
+        <Border Background="{DynamicResource Edge}" CornerRadius="5" VerticalAlignment="Center" HorizontalAlignment="Left" Padding="8,4">
+         <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="#DFE3EC" Text="{Binding Group}"/>
+        </Border>
+        <StackPanel Grid.Column="1">
+         <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+         <TextBlock FontSize="12" Foreground="#B3B9C5" Margin="0,2,0,0" Text="{Binding Note}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="16" Foreground="{DynamicResource Lime}" Text="{Binding Star}"/>
+       </Grid>
+      </DataTemplate>
+     </ListBox.ItemTemplate>
+    </ListBox>
+    <Border Grid.Row="4" Margin="0,9,0,0" BorderBrush="{DynamicResource ControlFill}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+     <DockPanel>
+      <Button x:Name="FindOpen" DockPanel.Dock="Right" Content="Open" Padding="22,8" Background="{DynamicResource Lime}" Foreground="{DynamicResource AccentText}" Click="OpenFinderHit"/>
+      <Button x:Name="FindFavorite" DockPanel.Dock="Right" Margin="6,0,9,0" Click="FavoriteHit" Padding="12,8" ToolTip="Add or remove favorite   Ctrl+D"/>
+      <TextBlock x:Name="FindHelp" Text="↑ ↓  Select      Enter  Open      Ctrl+D  Favorite" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Mute}" VerticalAlignment="Center"/>
+     </DockPanel>
+    </Border>
+   </Grid>
+  </Border>
+ </Grid>
+ </Grid>
+</Window>
